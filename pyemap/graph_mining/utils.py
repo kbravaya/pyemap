@@ -27,7 +27,7 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 from ..data import char_to_res_name
-from pysmiles import write_smiles, read_smiles
+from .pattern_smiles import write_pattern_smiles, read_pattern_smiles
 import networkx as nx
 import math
 
@@ -74,7 +74,7 @@ def write_graph_smiles(generic_subgraph):
         G.nodes[node]['element'] = 'C' + str(i)
         element_dict['C' + str(i)] = G.nodes[node]['label']
         num_chars += len(G.nodes[node]['label'])
-    proper_smiles = write_smiles(G)
+    proper_smiles = write_pattern_smiles(G)
     for key, val in element_dict.items():
         proper_smiles = proper_smiles.replace(key, val)
     # linear case
@@ -196,7 +196,7 @@ def nodes_and_edges_from_smiles(smiles_str, edge_thresholds=[], residue_categori
         smiles_str = smiles_str.replace('H', 'He')
     if '#' in smiles_str:
         smiles_str = smiles_str.replace('#', 'Np')
-    base_graph = read_smiles(smiles_str)
+    base_graph = read_pattern_smiles(smiles_str)
     node_list = []
     for node in base_graph.nodes:
         try:

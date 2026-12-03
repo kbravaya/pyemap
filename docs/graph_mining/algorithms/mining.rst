@@ -99,8 +99,8 @@ The end result of either mining option is a set of *subgraph patterns*, each of 
 
 e.g. 1_WWW_18.
 
-The string representation for each pattern is a pseudo-SMILES string generated using 
-the pysmiles_ package. Importantly, these strings can be used as inputs for 
+The string representation for each pattern is a pseudo-SMILES string, written by code adapted from
+the pysmiles_ package (version 1.0.1, included in ``pyemap.graph_mining.pattern_smiles``). Importantly, these strings can be used as inputs for 
 :py:func:`~pyemap.graph_mining.PDBGroup.find_subgraph`, as they correctly encode the structure of the graph using a syntax
 similar to the SMILES_ format.
 
