@@ -28,7 +28,7 @@
 
 __all__ = [
     'PyeMapException', 'PyeMapUserResidueException', 'PyeMapGraphException', 'PyeMapShortestPathException',
-    'PyeMapMiningException', 'PyeMapParseException', 'PyeMapGraphDatabaseException'
+    'PyeMapMiningException', 'PyeMapParseException', 'PyeMapGraphDatabaseException', 'PyeMapAbortedException'
 ]
 
 
@@ -57,4 +57,9 @@ class PyeMapParseException(PyeMapException):
 
 
 class PyeMapGraphDatabaseException(PyeMapException):
+    pass
+
+
+class PyeMapAbortedException(PyeMapMiningException):
+    '''Raised when a caller cancels subgraph mining (see `should_abort` in PDBGroup.run_gspan).'''
     pass

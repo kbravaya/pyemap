@@ -37,7 +37,7 @@ from .frequent_subgraph import SubgraphPattern
 import warnings
 from .utils import get_edge_label, get_numerical_node_label, get_graph_matcher, extract_chain, set_defaults, nodes_and_edges_from_smiles
 from ..pyemap_exceptions import *
-from gspan_mining import gSpan
+from .gspan import gSpan
 from tempfile import NamedTemporaryFile
 import sys
 from io import StringIO
@@ -480,7 +480,8 @@ class PDBGroup():
         f.close()
         self._apply_num_labels()
 
-    def run_gspan(self, min_support, min_num_vertices=4, max_num_vertices=float('inf'), **kwargs):
+    def run_gspan(self, min_support, min_num_vertices=4, max_num_vertices=float('inf'), should_abort=None,
+                  progress=None, **kwargs):
         ''' Mines for common subgraphs using gSpan algorithm. Results are stored as :class:`~pyemap.graph_mining.SubgraphPattern` objects 
         in the `subgraph_patterns` dictionary.
 
@@ -497,6 +498,11 @@ class PDBGroup():
             Minimum number of nodes for subgraphs in the search space
         max_num_vertices: int, optional
             Maximum number of nodes for subgraphs in the search space
+        should_abort: callable, optional
+            Called without arguments during mining; when it returns True, mining stops and
+            :class:`~pyemap.pyemap_exceptions.PyeMapAbortedException` is raised.
+        progress: callable, optional
+            Called as ``progress(done, total)`` before each of the `total` root edges is mined.
         **kwargs
             See https://github.com/betterenvi/gSpan for a list of accepted kwargs.
         
@@ -515,14 +521,18 @@ class PDBGroup():
         db.close()
         old_stdout = sys.stdout
         sys.stdout = mystdout = StringIO()
-        gs = gSpan(database_file_name=db.name,
-                   min_support=min_support,
-                   min_num_vertices=min_num_vertices,
-                   max_num_vertices=max_num_vertices,
-                   where=True,
-                   **kwargs)
-        gs.run()
-        sys.stdout = old_stdout
+        try:
+            gs = gSpan(database_file_name=db.name,
+                       min_support=min_support,
+                       min_num_vertices=min_num_vertices,
+                       max_num_vertices=max_num_vertices,
+                       where=True,
+                       should_abort=should_abort,
+                       progress=progress,
+                       **kwargs)
+            gs.run()
+        finally:
+            sys.stdout = old_stdout
         self._gspan_results = mystdout.getvalue()
         self._generate_subgraph_patterns()
 

@@ -25,7 +25,10 @@ The technical details are beyond the scope of this documentation (and can be fou
 * gSpan is a complete algorithm, so it will find all patterns which meet a specified support threshold
 * The perfomance of gSpan is greatly sped up by increasing the minimum support threshold, as this allows more aggressive pruning of candidate subgraphs
 
-In addition to the support number, one can also specify a minimum or maximum number of vertices for the identified subgraph patterns. For a full list 
+PyeMap includes a copy of this implementation (gspan_mining 0.2.3, MIT licence) in ``pyemap.graph_mining.gspan``, without its
+pandas dependency and with optional ``should_abort`` and ``progress`` callables for cancelling a run and reporting progress.
+
+In addition to the support number, one can also specify a minimum or maximum number of vertices for the identified subgraph patterns. For a full list
 of accepted kwargs, please refer to the gspan_mining package's repository_.
 
 To perform general pattern mining with PyeMap, use the :func:`~pyemap.graph_mining.PDBGroup.run_gspan` function.
