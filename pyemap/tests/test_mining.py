@@ -30,6 +30,8 @@ import unittest
 import pyemap
 from pyemap.graph_mining import PDBGroup
 import os
+import shutil
+import tempfile
 import numpy as np
 import pytest
 
@@ -37,16 +39,17 @@ class PDBGroupProcess(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.pdb_ids = ['1IQR', '1NP7', '1U3C', '1U3D', '2J4D', '3FY4', '3ZXS', '4GU5', '4I6G', '4U63', '6FN2', '6KII', '6LZ3', '6PU0'] 
+        cls.tmpdir = tempfile.mkdtemp(prefix='pyemap_test_')
         cls.pg = PDBGroup('My Group') 
         for pdb in cls.pdb_ids: 
-            cls.pg.add_emap(pyemap.fetch_and_parse(pdb)) 
-        cls.pg.add_emap(pyemap.fetch_and_parse('1IQR')) 
+            cls.pg.add_emap(pyemap.fetch_and_parse(pdb, dest=cls.tmpdir, quiet=True))
+        # adding the same structure again does not add it twice
+        cls.pg.add_emap(pyemap.parse(os.path.join(cls.tmpdir, '1IQR.pdb')))
         assert len(cls.pg._emaps) == len(cls.pdb_ids)
     
     @classmethod
     def tearDownClass(cls):
-        for pdb in cls.pdb_ids:
-            os.remove(pdb+".pdb")
+        shutil.rmtree(cls.tmpdir, ignore_errors=True)
     
     @pytest.mark.deps
     def test_clustering(self):
@@ -157,8 +160,6 @@ class PDBGroupProcess(unittest.TestCase):
         sg = self.pg.subgraph_patterns['1_WWW#_14']
         sg.find_protein_subgraphs()
         sg.subgraph_to_Image()
-        sg.subgraph_to_file(dest='test.png')
-        os.remove('test.png')
+        sg.subgraph_to_file(dest=os.path.join(self.tmpdir, 'test.png'))
         sg.subgraph_to_Image(id=next(iter(sg.protein_subgraphs)))
-        sg.subgraph_to_file(id=next(iter(sg.protein_subgraphs)),dest='test.png')
-        os.remove('test.png')
+        sg.subgraph_to_file(id=next(iter(sg.protein_subgraphs)),dest=os.path.join(self.tmpdir, 'test.png'))

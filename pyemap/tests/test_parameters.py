@@ -29,16 +29,19 @@
 import unittest
 import pyemap
 import os
+import shutil
+import tempfile
 from math import isclose
 
 class SingleChainParams(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.my_emap = pyemap.fetch_and_parse("1u3d") 
+        cls.tmpdir = tempfile.mkdtemp(prefix='pyemap_test_')
+        cls.my_emap = pyemap.fetch_and_parse("1u3d", dest=cls.tmpdir, quiet=True)
     
     @classmethod
     def tearDownClass(cls):
-        os.remove("1u3d.pdb")
+        shutil.rmtree(cls.tmpdir, ignore_errors=True)
 
     def test_eta_moities(self):
         assert len(self.my_emap.eta_moieties) >= 3
@@ -170,7 +173,12 @@ class SingleChainParams(unittest.TestCase):
 class MultiChainParams(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.my_emap = pyemap.fetch_and_parse("2oal")
+        cls.tmpdir = tempfile.mkdtemp(prefix='pyemap_test_')
+        cls.my_emap = pyemap.fetch_and_parse("2oal", dest=cls.tmpdir, quiet=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmpdir, ignore_errors=True)
 
     def test_chains(self):
         #default all chains on

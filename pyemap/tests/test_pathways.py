@@ -29,18 +29,24 @@
 import pyemap
 import pytest
 import os
+import shutil
+import tempfile
 import unittest
 
 class PathwaysTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.my_emap = pyemap.fetch_and_parse("2oal")
+        cls.tmpdir = tempfile.mkdtemp(prefix='pyemap_test_')
+        cls.my_emap = pyemap.fetch_and_parse("2oal", dest=cls.tmpdir, quiet=True)
         pyemap.process(cls.my_emap,chains=["A","B"])
-        cls.my_emap2 = pyemap.fetch_and_parse("1u3d")
+        cls.my_emap2 = pyemap.fetch_and_parse("1u3d", dest=cls.tmpdir, quiet=True)
         pyemap.process(cls.my_emap2)
-        cls.my_emap3 = pyemap.fetch_and_parse("1u3d")
+        cls.my_emap3 = pyemap.parse(os.path.join(cls.tmpdir, "1u3d.pdb"))
         pyemap.process(cls.my_emap3,sdef=None)
-        os.remove("2oal.pdb") 
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmpdir, ignore_errors=True)
     
     @pytest.mark.deps
     def test_dijkstras_paths(self):

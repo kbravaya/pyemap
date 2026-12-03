@@ -29,56 +29,52 @@
 import os
 import pyemap
 import pytest
-import tempfile
 from sys import platform
-import sys
 
-@pytest.mark.skipif('rdkit' not in sys.modules,
-                    reason="requires RDKIT")
-def test_residue_drawing():
-    my_emap = pyemap.fetch_and_parse("4dja")
-    fout = tempfile.NamedTemporaryFile(suffix=".png")
+
+def test_residue_drawing(tmp_path):
+    pytest.importorskip("rdkit", reason="requires RDKit")
+    my_emap = pyemap.fetch_and_parse("4dja", dest=str(tmp_path), quiet=True)
+    fout = str(tmp_path / "residue.svg")
     #cluster
     my_emap.residue_to_Image("SF4603(A)")
-    my_emap.residue_to_file("SF4603(A)",dest=fout.name)
+    my_emap.residue_to_file("SF4603(A)",dest=fout)
     #aromatic eta moiety
     my_emap.residue_to_Image("FAD601(A)-1")
-    my_emap.residue_to_file("FAD601(A)-1",dest=fout.name)
-    # standard residue
+    my_emap.residue_to_file("FAD601(A)-1",dest=fout)
+    # standard residue (standard residues are known after processing)
+    pyemap.process(my_emap, sdef=None)
     my_emap.residue_to_Image("Y443(A)")
-    my_emap.residue_to_file("Y443(A)",dest=fout.name)
-    my_emap = pyemap.fetch_and_parse("1A4A")
+    my_emap.residue_to_file("Y443(A)",dest=fout)
+    my_emap = pyemap.fetch_and_parse("1A4A", dest=str(tmp_path), quiet=True)
     #ligand
     my_emap.residue_to_Image("CU130(A)")
-    my_emap.residue_to_file("CU130(A)",dest=fout.name)
-    my_emap.residue_to_Image("CU130(A)")
-    my_emap.residue_to_file("CU130(A)",dest=fout.name)
+    my_emap.residue_to_file("CU130(A)",dest=fout)
+    assert os.path.getsize(fout) > 0
 
-def test_graph_drawing():
-    my_emap = pyemap.fetch_and_parse("4dja")
-    fout = tempfile.NamedTemporaryFile(suffix=".png")
+def test_graph_drawing(tmp_path):
+    my_emap = pyemap.fetch_and_parse("4dja", dest=str(tmp_path), quiet=True)
+    fout = str(tmp_path / "graph")
     if platform == "linux":
         pyemap.process(my_emap,sdef=1)
     elif platform == "darwin":
         pyemap.process(my_emap)
     #init graph
     my_emap.init_graph_to_Image()
-    my_emap.init_graph_to_file(dest=fout.name)
+    my_emap.init_graph_to_file(dest=fout)
     pyemap.find_paths(my_emap,"Y443(A)",target="Y437(A)")
     #paths graph
     my_emap.paths_graph_to_Image()
-    my_emap.paths_graph_to_file(dest=fout.name)
+    my_emap.paths_graph_to_file(dest=fout)
     #check that report does something
     assert my_emap.report() != None
-    os.remove("4dja.pdb") 
 
-def test_ligands():
-    my_emap = pyemap.fetch_and_parse("1A4A")
+def test_ligands(tmp_path):
+    my_emap = pyemap.fetch_and_parse("1A4A", dest=str(tmp_path), quiet=True)
     if platform == "linux":
         pyemap.process(my_emap,sdef=1)
     elif platform == "darwin":
         pyemap.process(my_emap)
     pyemap.find_paths(my_emap,"CU130(A)",target="W48(A)")
     #check that report does something
-    assert my_emap.report() != None
-    os.remove("1A4A.pdb") 
+    assert my_emap.report() != None 

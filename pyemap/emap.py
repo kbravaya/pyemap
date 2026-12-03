@@ -382,9 +382,14 @@ class emap():
                 d2d = rdMolDraw2D.MolDraw2DCairo(100, 100)
                 d2d.DrawMolecule(mol)
                 d2d.FinishDrawing()
-                dest = tempfile.NamedTemporaryFile(suffix=".png").name
-                d2d.WriteDrawingText(dest)  
-                img = Image.open(dest)
+                fd, dest = tempfile.mkstemp(suffix=".png", prefix="pyemap_")
+                os.close(fd)
+                try:
+                    d2d.WriteDrawingText(dest)
+                    img = Image.open(dest)
+                    img.load()      # read the image into memory before the file is removed
+                finally:
+                    os.remove(dest)
                 return img
             except Exception as e:
                 raise PyeMapException("Could not draw residue: {}".format(resname)) from e

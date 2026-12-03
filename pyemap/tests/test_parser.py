@@ -27,23 +27,26 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 import os
-import sys
-import unittest
-import warnings
+import shutil
 import pyemap
 
-def test_parse():
+CIF_1U3D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_pdbs", "1u3d.cif")
+
+
+def test_parse(tmp_path):
     #from PDB file
-    my_emap = pyemap.fetch_and_parse("1u3d")  
-    assert len(list(my_emap._structure.get_residues()))==577 
-    #from CIF file
-    my_emap = pyemap.parse(os.path.join(sys.path[0],"pyemap/tests/test_pdbs/1u3d.cif"))  
-    os.remove("1u3d.pdb")
-    assert len(list(my_emap._structure.get_residues()))==577 
+    my_emap = pyemap.fetch_and_parse("1u3d", dest=str(tmp_path), quiet=True)
+    assert len(list(my_emap._structure.get_residues()))==577
+    #from CIF file (a copy: parsing a CIF file writes a .pdb file next to it)
+    cif_dir = tmp_path / "cif"
+    cif_dir.mkdir()
+    shutil.copy(CIF_1U3D, cif_dir)
+    my_emap = pyemap.parse(str(cif_dir / "1u3d.cif"))
+    assert len(list(my_emap._structure.get_residues()))==577
 
 
-def test_fetch():
+def test_fetch(tmp_path):
     #fetch from pdb database
-    my_emap = pyemap.fetch_and_parse("1u3d")
-    os.remove("1u3d.pdb")
+    my_emap = pyemap.fetch_and_parse("1u3d", dest=str(tmp_path), quiet=True)
+    assert os.path.isfile(str(tmp_path / "1u3d.pdb"))
     assert len(list(my_emap._structure.get_residues()))==577

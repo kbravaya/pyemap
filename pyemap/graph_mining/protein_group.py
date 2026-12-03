@@ -533,6 +533,7 @@ class PDBGroup():
             gs.run()
         finally:
             sys.stdout = old_stdout
+            os.remove(db.name)
         self._gspan_results = mystdout.getvalue()
         self._generate_subgraph_patterns()
 
