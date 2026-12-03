@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=65", "wheel", "Cython"]
+requires = ["setuptools>=65", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -15,18 +15,16 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent"
 ]
-requires-python = ">=3.6"
+requires-python = ">=3.10"
 dependencies = [
-    "numpy>=1.24.4,<1.26",
-    "pandas>=1.5.3,<1.6",
-    "networkx",
+    "numpy",
+    "networkx>=3.1",
     "biopython",
     "scipy",
     "pillow",
     "matplotlib",
-    "gspan_mining",
     "requests",
-    "pysmiles==1.0.1"
+    "pysmiles>=2"
 ]
 
 [project.urls]
@@ -36,3 +34,8 @@ Homepage = "https://github.com/gayverjr/pyemap/"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["pyemap*"]
+
+[tool.setuptools.package-data]
+# licences of the code included from gspan_mining (MIT) and pysmiles (Apache-2.0)
+"pyemap.graph_mining" = ["LICENSE-pysmiles"]
+"pyemap.graph_mining.gspan" = ["LICENSE"]
