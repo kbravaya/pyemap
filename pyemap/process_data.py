@@ -42,7 +42,9 @@ from Bio.PDB.DSSP import DSSP
 from Bio.PDB.ResidueDepth import get_surface as get_msms_surface
 from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
+import os
 import shutil
+import tempfile
 import math
 from collections import OrderedDict
 import warnings
@@ -169,17 +171,41 @@ def calculate_rsa(filename, model, node_list, rsa_cutoff):
         Reference for relative solvent accessibility cutoff of 0.05, and for MaxASA values
     """
     surface_exposed_res = []
+    coordinates_file = None
     try:
-        dssp = DSSP(model, filename, acc_array="Wilke")
+        if not str(filename).lower().endswith(('.cif', '.mmcif')):
+            coordinates_file = _write_coordinates_only(filename)
+        dssp = DSSP(model, coordinates_file or filename, acc_array="Wilke")
         for key in dssp.keys():
             goal_str = dssp[key][1] + str(key[1][1]) + "(" + str(key[0]) + ")"
             if goal_str in node_list and dssp[key][3] >= rsa_cutoff:
                 surface_exposed_res.append(goal_str)
-    except Exception:
-        warnings.warn("Unable to calculate solvent accessibility. Check that DSSP is installed.",
-                      RuntimeWarning,
-                      stacklevel=2)
+    except Exception as e:
+        warnings.warn("Unable to calculate solvent accessibility with DSSP ({}). Check that DSSP is "
+                      "installed.".format(e), RuntimeWarning, stacklevel=2)
+    finally:
+        if coordinates_file is not None:
+            os.remove(coordinates_file)
     return surface_exposed_res
+
+
+_COORDINATE_RECORDS = ('ATOM  ', 'HETATM', 'TER', 'MODEL ', 'ENDMDL', 'END')
+
+
+def _write_coordinates_only(filename):
+    """Writes the coordinate records of a PDB file to a temporary file and returns its path.
+
+    DSSP 4 converts PDB files to mmCIF and validates the result against the PDB dictionary. For X-ray
+    structures from the PDB, the converted header fails this check (REMARK 3 and REMARK 200 both give a
+    row in the "refine" category, with the same key) and DSSP stops without output. DSSP only needs the
+    coordinates; its results are the same without the header.
+    """
+    fd, path = tempfile.mkstemp(suffix='.pdb', prefix='pyemap_dssp_')
+    with open(filename) as src, os.fdopen(fd, 'w') as dst:
+        for line in src:
+            if line.startswith(_COORDINATE_RECORDS):
+                dst.write(line)
+    return path
 
 
 def dist(x, y):
