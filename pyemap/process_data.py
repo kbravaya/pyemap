@@ -40,7 +40,7 @@ import networkx as nx
 import numpy as np
 from Bio.PDB.DSSP import DSSP
 from Bio.PDB.ResidueDepth import get_surface, residue_depth
-from scipy.spatial import distance_matrix
+from scipy.spatial.distance import cdist
 import math
 from collections import OrderedDict
 import warnings
@@ -222,7 +222,7 @@ def get_full_atom_distance_matrix(residues):
             num_atoms += 1
             atm_d.append(np.array([cur_atom.coord[0], cur_atom.coord[1], cur_atom.coord[2]]))
         atoms_per_res.append(num_atoms)
-    return distance_matrix(atm_d, atm_d), atoms_per_res
+    return cdist(atm_d, atm_d), atoms_per_res
 
 
 def closest_atom_dmatrix(residues):
@@ -289,7 +289,7 @@ def com_dmatrix(residues):
         com_y = y_wsum / mass_sum
         com_z = z_wsum / mass_sum
         com_d.append(np.array([com_x, com_y, com_z]))
-    return distance_matrix(com_d, com_d)
+    return cdist(com_d, com_d)
 
 
 def process_standard_residues(standard_residue_list):
