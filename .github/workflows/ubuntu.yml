@@ -1,6 +1,14 @@
 name: ubuntu
 
-on: [push]
+# Full test suite with the external programs: DSSP 4 (as on the eMAP server), MUSCLE and MSMS
+# (linux-64 only). Runs on every push and pull request, monthly (to catch new releases of the
+# dependencies), and on demand from the Actions tab. Scheduled runs use the default branch.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 1 * *"
+  workflow_dispatch:
 
 jobs:
   build-linux:
@@ -9,27 +17,30 @@ jobs:
       run:
         shell: bash -l {0}
     strategy:
+      fail-fast: false
       matrix:
-        python-version: [3.11]
+        python-version: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
         name: Check out repository
       - uses: conda-incubator/setup-miniconda@v3
         with:
-          auto-update-conda: true
+          miniforge-version: latest
+          conda-remove-defaults: true
+          channels: conda-forge,bioconda
+          channel-priority: strict
           python-version: ${{ matrix.python-version }}
-      
+
       - name: Install dependencies and pyemap
         run: |
-          conda install -c bioconda muscle
-          conda install -c conda-forge msms
+          conda install -y dssp muscle msms rdkit pygraphviz
           pip install .
-          
-      - name: Generate coverage report
+          conda list | grep -E "^(python|numpy|scipy|networkx|biopython|pysmiles|dssp|muscle|msms) "
+
+      - name: Run tests with coverage
         run: |
-          sudo apt-get install dssp
-          pip install pytest
-          pip install pytest-cov
+          export LIBCIFPP_DATA_DIR=$CONDA_PREFIX/share/libcifpp
+          pip install pytest pytest-cov
           pytest --cov=./ --cov-report=xml
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4

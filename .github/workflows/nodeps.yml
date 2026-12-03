@@ -1,30 +1,34 @@
 name: nodeps
 
-on: [push]
+# pip installation only (no DSSP, MUSCLE, MSMS, RDKit or Graphviz), oldest and newest supported Python;
+# tests that need external programs are marked "deps" and skipped. Same triggers as ubuntu.yml.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 1 * *"
+  workflow_dispatch:
 
 jobs:
   build-linux:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: bash -l {0}
     strategy:
+      fail-fast: false
       matrix:
-        python-version: [3.11]
+        python-version: ["3.10", "3.13"]
     steps:
       - uses: actions/checkout@v4
         name: Check out repository
-      - uses: conda-incubator/setup-miniconda@v3
+      - uses: actions/setup-python@v5
         with:
-          auto-update-conda: true
           python-version: ${{ matrix.python-version }}
-      
-      - name: Install dependencies and pyemap
+
+      - name: Install pyemap
         run: |
           pip install .
-          
+          pip list | grep -i -E "^(numpy|scipy|networkx|biopython|pysmiles) "
+
       - name: Run tests
         run: |
           pip install pytest
-          pip install pytest-cov
           pytest -m "not deps"

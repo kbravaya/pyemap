@@ -138,3 +138,13 @@ def test_missing_msms_falls_back_to_builtin(monkeypatch):
     with pytest.warns(RuntimeWarning, match="MSMS is not installed"):
         exposed = process_data.calculate_residue_depth(model, residues, 3.03, surface_method="msms")
     assert sorted(exposed) == ["G1(A)", "G1(B)"]
+
+
+@pytest.mark.deps
+@pytest.mark.skipif(shutil.which("msms") is None, reason="MSMS is not installed (it runs on Linux x86-64)")
+def test_process_rd_msms(tmp_path):
+    path = str(tmp_path / "1u3d.pdb")
+    shutil.copy(PDB_1U3D, path)
+    emap = pyemap.parse(path, quiet=True)
+    pyemap.process(emap, chains=["A"], sdef="RD", rd_thresh=3.03, surface_method="msms")
+    assert sorted(emap.get_surface_exposed_residues()) == MSMS["rd303_surface_exposed_chain_A"]

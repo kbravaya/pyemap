@@ -1,6 +1,13 @@
 name: mac-os
 
-on: [push]
+# Test suite on macOS (Apple silicon) with DSSP 4 and MUSCLE. MSMS is not available for macOS on
+# Apple silicon; residue depth uses PyeMap's built-in surface. Same triggers as ubuntu.yml.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 1 * *"
+  workflow_dispatch:
 
 jobs:
   build-macos:
@@ -9,26 +16,31 @@ jobs:
       run:
         shell: bash -l {0}
     strategy:
+      fail-fast: false
       matrix:
-        python-version: [3.11]
+        python-version: ["3.11", "3.13"]
     steps:
       - uses: actions/checkout@v4
         name: Check out repository
       - uses: conda-incubator/setup-miniconda@v3
         with:
-          auto-update-conda: true
+          miniforge-version: latest
+          conda-remove-defaults: true
+          channels: conda-forge,bioconda
+          channel-priority: strict
           python-version: ${{ matrix.python-version }}
-      
+
       - name: Install dependencies and pyemap
         run: |
-          conda install -c bioconda muscle
-          conda install conda-forge::dssp
+          conda install -y dssp muscle
           pip install .
-          
-      - name: Generate coverage report
+          conda list | grep -E "^(python|numpy|scipy|networkx|biopython|pysmiles|dssp|muscle) "
+
+      - name: Run tests with coverage
         run: |
-          pip install pytest
-          pip install pytest-cov
+          # conda's DSSP on macOS does not find its data files without this
+          export LIBCIFPP_DATA_DIR=$CONDA_PREFIX/share/libcifpp
+          pip install pytest pytest-cov
           pytest --cov=./ --cov-report=xml
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4
