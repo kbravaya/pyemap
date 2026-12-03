@@ -12,7 +12,7 @@ but some features will be missing::
 For full functionality, install the following packages:
 
     - RDKit_: visualization of chemical stuctures
-    - MSMS_: residue depth criterion for surface exposed residues (not available on MacOS Catalina)
+    - MSMS_ (optional): residue depth with ``surface_method='msms'``; PyeMap computes the surface itself by default
     - DSSP_: solvent accessibility criterion for surface exposed residues
     - MUSCLE_: Multiple sequence alignment
     - Graphviz_: visualization of graphs

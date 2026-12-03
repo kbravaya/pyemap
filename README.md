@@ -24,7 +24,7 @@ Pip installation will only install python dependencies, This is sufficient to ru
 ```
 pip install pyemap
 ```
-For full functionality, install [RDKit](https://www.rdkit.org/docs/Install.html), [Graphviz](https://graphviz.gitlab.io/),  [PyGraphviz](https://pygraphviz.github.io/), [MUSCLE](https://www.drive5.com/muscle/), [MSMS](http://mgltools.scripps.edu/packages/MSMS) (not available on Mac OS Catalina and later), and [DSSP](https://swift.cmbi.umcn.nl/gv/dssp/DSSP_3.html), all of which can be downloaded free of charge from their owners, and are available on most platforms. 
+For full functionality, install [RDKit](https://www.rdkit.org/docs/Install.html), [Graphviz](https://graphviz.gitlab.io/),  [PyGraphviz](https://pygraphviz.github.io/), [MUSCLE](https://www.drive5.com/muscle/), and [DSSP](https://swift.cmbi.umcn.nl/gv/dssp/DSSP_3.html), all of which can be downloaded free of charge from their owners, and are available on most platforms. Residue depth uses PyeMap's own surface calculation; [MSMS](http://mgltools.scripps.edu/packages/MSMS) can optionally be used instead. 
 
 # Getting started
 Please see our tutorials for [single](https://pyemap.readthedocs.io/en/latest/tutorial/single_protein.html) and [multiple](https://pyemap.readthedocs.io/en/latest/tutorial/mining.html) protein analysis to help get started using PyeMap. We also provide sample Jupyter notebooks in the examples directory.

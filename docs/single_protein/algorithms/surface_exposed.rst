@@ -16,11 +16,22 @@ Residue depth
 
 Residue depth is a measure of solvent exposure that describes the extent to which a 
 residue is buried within the protein structure. The parameter was first introduced by 
-Chakravarty [Chakravarty1999]_ and coworkers, and is computed in PyeMap using the freely available program MSMS. MSMS computes a solvent-excluded surface
-by rolling a probe sphere along the surface of the protein, which is represented as 
+Chakravarty [Chakravarty1999]_ and coworkers. It is computed from the solvent-excluded surface,
+obtained by rolling a probe sphere (radius 1.5 Å) along the surface of the protein, which is represented as
 atomic spheres. The boundary of the volume reachable by the probe is taken to be the 
 solvent-excluded surface. The residue depth for each residue is calculated as the 
-average distance of its respective atoms from the solvent-excluded surface [Sanner1996]_. In PyeMap, 
+average distance of its respective atoms from the solvent-excluded surface [Sanner1996]_.
+
+Since version 3.0, PyeMap computes this surface itself (:func:`pyemap.surface.get_surface`, numpy and scipy
+only), on a grid of 0.3 Å. All atoms of the model are used, and every part of the model is surfaced,
+including chains that do not touch each other. On 13 test structures (6420 residues), its residue depths
+agree with those from the program MSMS [Sanner1996]_, which earlier versions used, to 0.03 Å (median)
+and within 0.11 Å for 95% of the residues; residues within about 0.1 Å of the threshold can therefore be
+classified differently. MSMS can still be used by passing ``surface_method='msms'`` to
+:func:`~pyemap.process_data.process`, if it is installed. Note that MSMS, as called by Biopython, surfaces
+only one connected part of the model, so residues of a chain that does not touch that part appear buried.
+
+In PyeMap, 
 the threshold for classifying residues as buried/exposed is:
 
 .. math::
@@ -31,9 +42,6 @@ which is the threshold proposed by Tan and coworkers [Tan2009]_. Residues
 those deeper will be classified as buried. This threshold can be customized by 
 passing the the :attr:`rd_thresh` keyword argument
 to :func:`~pyemap.process_data.process`.
-
-Please note that MSMS is not available on Mac OS > 10.15, as newer Mac OS do not 
-support 32-bit applications.
 
 Relative Solvent Accessibility
 -------------------------------
@@ -75,5 +83,6 @@ Source
    :toctree: autosummary
 
    pyemap.process_data.calculate_residue_depth
+   pyemap.surface.get_surface
    pyemap.process_data.calculate_rsa
 

@@ -39,14 +39,17 @@ import Bio.PDB
 import networkx as nx
 import numpy as np
 from Bio.PDB.DSSP import DSSP
-from Bio.PDB.ResidueDepth import get_surface, residue_depth
+from Bio.PDB.ResidueDepth import get_surface as get_msms_surface
+from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
+import shutil
 import math
 from collections import OrderedDict
 import warnings
 from .data import res_name_to_char, side_chain_atoms, char_to_res_name
 from .pyemap_exceptions import *
 from .utils import validate_binary_params
+from .surface import get_surface as get_builtin_surface
 
 
 # Monkey patches detach self to save original ID upon re-assignment to custom residue
@@ -101,33 +104,45 @@ def pathways_model(dist, coef_alpha, exp_beta, r_offset):
     return mod_penalty
 
 
-def calculate_residue_depth(model, aromatic_residues, rd_cutoff):
+def calculate_residue_depth(model, aromatic_residues, rd_cutoff, surface_method='builtin'):
     """Returns a list of surface exposed residues as determined by residue depth.
+
+    The depth of a residue is the average distance of its atoms to the nearest point on the
+    solvent-excluded surface of the model, as in :func:`Bio.PDB.ResidueDepth.residue_depth`.
 
     Parameters
     ----------
-    filename: str
-        Name of pdb file to be analyzed
+    model: :class:`Bio.PDB.Model.Model`
+        Model whose surface is computed (all atoms)
     aromatic_residues: list of :class:`Bio.PDB.Residue.Residue`
         residues included in the analysis
     rd_cutoff: float
         Cutoff for buried/surface exposed
+    surface_method: str, optional
+        'builtin' (:func:`pyemap.surface.get_surface`, no external program) or 'msms' (the MSMS program, through
+        Biopython). If MSMS is requested but not installed, the built-in surface is used, with a warning.
     Returns
     -------
     surface_exposed_res: list of str
         List of residue names corresponding to the surface exposed residues
     """
+    if surface_method == 'msms' and shutil.which('msms') is None:
+        warnings.warn("MSMS is not installed; using the built-in surface for residue depth.", RuntimeWarning,
+                      stacklevel=2)
+        surface_method = 'builtin'
     try:
-        surface = get_surface(model)
-        cutoff = rd_cutoff
+        surface = get_msms_surface(model) if surface_method == 'msms' else get_builtin_surface(model)
+        tree = cKDTree(surface)
         surface_exposed_res = []
         for residue in aromatic_residues:
-            depth = residue_depth(residue, surface)
-            if (depth <= cutoff):
+            coords = np.array([atom.coord for atom in residue], dtype=float)
+            depth = tree.query(coords, workers=-1)[0].mean()
+            if depth <= rd_cutoff:
                 surface_exposed_res.append(residue.node_label)
         return surface_exposed_res
     except Exception:
-        warnings.warn("Unable to calculate residue depth. Check that MSMS is installed.", RuntimeWarning, stacklevel=2)
+        warnings.warn("Unable to calculate residue depth (surface method '%s')." % surface_method, RuntimeWarning,
+                      stacklevel=2)
         return []
 
 
@@ -654,7 +669,8 @@ def process(emap,
             rsa_thresh=0.2,
             coef_alpha=1.0,
             exp_beta=2.3,
-            r_offset=0.0):
+            r_offset=0.0,
+            surface_method='builtin'):
     """Constructs emap graph theory model based on user specs, and saves it to the emap object.
 
     Parameters
@@ -689,6 +705,9 @@ def process(emap,
         Threshold for buried/surface exposed for relative solvent accessbility
     coef_alpha,exp_beta,r_offset: float, optional
         Penalty function parameters.
+    surface_method: str, optional
+        Surface used for residue depth (sdef='RD'): 'builtin' (default; computed by PyeMap, no external
+        program) or 'msms' (the MSMS program, as in PyeMap 2.1 and earlier).
     Raises
     ------
     RuntimeError:
@@ -697,6 +716,9 @@ def process(emap,
     """
     max_degree = int(max_degree)
     dist_def, edge_prune, sdef = validate_binary_params(dist_def, edge_prune, sdef)
+    surface_method = str(surface_method).lower()
+    if surface_method not in ('builtin', 'msms'):
+        raise PyeMapException("Invalid choice of surface_method. Must be set to 'builtin' or 'msms'.")
     emap_params = locals().copy()
     emap._reset_process()
     pdb_file = emap.file_path
@@ -761,7 +783,7 @@ def process(emap,
     else:
         try:
             if sdef == 'RD':
-                surface_exposed_res = calculate_residue_depth(model, all_residues, rd_thresh)
+                surface_exposed_res = calculate_residue_depth(model, all_residues, rd_thresh, surface_method)
             elif sdef == 'RSA':
                 surface_exposed_res = calculate_rsa(pdb_file, model, node_labels.values(), rsa_thresh)
             else:
